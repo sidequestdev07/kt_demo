@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API and scraper demo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --surface: #f9fafb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-text: #ffffff;
+      --error-bg: #fef2f2;
+      --error-text: #b91c1c;
+      --error-border: #fecaca;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: #334155;
+        --surface: #0f172a;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+        --error-bg: #450a0a;
+        --error-text: #fca5a5;
+        --error-border: #7f1d1d;
+        --shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      padding: 1.25rem;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      padding: 1.75rem 1.5rem;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 1.25rem;
+      font-size: clamp(1.5rem, 5vw, 1.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    button {
+      width: 100%;
+      min-height: 50px;
+      padding: 0.75rem 1.25rem;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      background-color: var(--accent);
+      border: none;
+      border-radius: 0.85rem;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin: 1.25rem 0 0;
+      font-size: 1rem;
+      color: var(--muted);
+    }
+
+    .status.error {
+      padding: 0.85rem 1rem;
+      color: var(--error-text);
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 0.85rem;
+    }
+
+    .results {
+      margin-top: 1.25rem;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .metric {
+      padding: 1rem 0.75rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+    }
+
+    .metric-label {
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      font-size: clamp(1.35rem, 5vw, 1.6rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.875rem;
+    }
+
+    .books-section {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .books-results {
+      margin-top: 1.25rem;
+      text-align: left;
+    }
+
+    .books-count {
+      margin: 0 0 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .books-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .books-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    .book-title {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+
+    .book-price {
+      flex-shrink: 0;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 340px) {
+      .results {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>API and scraper demo</h1>
+
+    <button id="get-weather-btn" type="button">Get weather</button>
+
+    <p id="status" class="status hidden" role="status" aria-live="polite"></p>
+
+    <section id="results" class="results hidden" aria-label="Current weather">
+      <div class="metric">
+        <span class="metric-label">Temperature</span>
+        <span id="temperature" class="metric-value">--</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Wind speed</span>
+        <span id="wind-speed" class="metric-value">--</span>
+      </div>
+    </section>
+
+    <section class="books-section" aria-label="Books scraper">
+      <button id="get-books-btn" type="button">Get books</button>
+
+      <p id="books-status" class="status hidden" role="status" aria-live="polite"></p>
+
+      <div id="books-results" class="books-results hidden">
+        <p id="books-count" class="books-count"></p>
+        <ul id="books-list" class="books-list"></ul>
+      </div>
+    </section>
+
+    <footer>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>
+    </footer>
+  </main>
+
+  <script>
+    const API_URL = "https://api.open-meteo.com/v1/forecast?latitude=28.37&longitude=75.60&current=temperature_2m,wind_speed_10m";
+
+    const button = document.getElementById("get-weather-btn");
+    const statusEl = document.getElementById("status");
+    const resultsEl = document.getElementById("results");
+    const temperatureEl = document.getElementById("temperature");
+    const windSpeedEl = document.getElementById("wind-speed");
+
+    function showStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.classList.remove("hidden");
+      statusEl.classList.toggle("error", isError);
+    }
+
+    function hideStatus() {
+      statusEl.textContent = "";
+      statusEl.classList.add("hidden");
+      statusEl.classList.remove("error");
+    }
+
+    async function fetchWeather() {
+      button.disabled = true;
+      resultsEl.classList.add("hidden");
+      showStatus("Loading...");
+
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+          throw new Error("Request failed");
+        }
+
+        const data = await response.json();
+        const current = data && data.current;
+        const units = (data && data.current_units) || {};
+
+        if (
+          !current ||
+          typeof current.temperature_2m !== "number" ||
+          typeof current.wind_speed_10m !== "number"
+        ) {
+          throw new Error("Unexpected response");
+        }
+
+        const tempUnit = units.temperature_2m || "°C";
+        const windUnit = units.wind_speed_10m || "km/h";
+
+        temperatureEl.textContent = `${current.temperature_2m} ${tempUnit}`;
+        windSpeedEl.textContent = `${current.wind_speed_10m} ${windUnit}`;
+
+        hideStatus();
+        resultsEl.classList.remove("hidden");
+      } catch (error) {
+        showStatus("Could not load weather data. Please try again.", true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    button.addEventListener("click", fetchWeather);
+
+    const BOOKS_API_URL = "/api/books";
+
+    const booksButton = document.getElementById("get-books-btn");
+    const booksStatusEl = document.getElementById("books-status");
+    const booksResultsEl = document.getElementById("books-results");
+    const booksCountEl = document.getElementById("books-count");
+    const booksListEl = document.getElementById("books-list");
+
+    function showBooksStatus(message, isError = false) {
+      booksStatusEl.textContent = message;
+      booksStatusEl.classList.remove("hidden");
+      booksStatusEl.classList.toggle("error", isError);
+    }
+
+    function hideBooksStatus() {
+      booksStatusEl.textContent = "";
+      booksStatusEl.classList.add("hidden");
+      booksStatusEl.classList.remove("error");
+    }
+
+    async function fetchBooks() {
+      booksButton.disabled = true;
+      booksResultsEl.classList.add("hidden");
+      booksListEl.replaceChildren();
+      showBooksStatus("Loading...");
+
+      try {
+        const response = await fetch(BOOKS_API_URL);
+        if (!response.ok) {
+          let message = `Could not load books (HTTP ${response.status}).`;
+          try {
+            const errData = await response.json();
+            if (errData && typeof errData.error === "string") {
+              message = errData.detail
+                ? `${errData.error} (${errData.detail})`
+                : errData.error;
+            }
+          } catch (_) {
+            // Keep default HTTP status message when response is not JSON.
+          }
+          throw new Error(message);
+        }
+
+        const books = await response.json();
+        if (!Array.isArray(books)) {
+          throw new Error("Unexpected response from server.");
+        }
+
+        const count = books.length;
+        booksCountEl.textContent = `${count} ${count === 1 ? "book" : "books"} found`;
+
+        const fragment = document.createDocumentFragment();
+        for (const book of books) {
+          const item = document.createElement("li");
+          item.className = "books-item";
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "book-title";
+          titleEl.textContent = book && typeof book.title === "string" ? book.title : "";
+
+          const priceEl = document.createElement("span");
+          priceEl.className = "book-price";
+          priceEl.textContent = book && typeof book.price === "string" ? book.price : "";
+
+          item.append(titleEl, priceEl);
+          fragment.appendChild(item);
+        }
+
+        booksListEl.appendChild(fragment);
+        hideBooksStatus();
+        booksResultsEl.classList.remove("hidden");
+      } catch (error) {
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Could not load books. Please try again.";
+        showBooksStatus(message, true);
+      } finally {
+        booksButton.disabled = false;
+      }
+    }
+
+    booksButton.addEventListener("click", fetchBooks);
+  </script>
+</body>
+</html>
